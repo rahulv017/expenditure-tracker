@@ -1,0 +1,14 @@
+# Build output
+/bin/
+/dist/
+/expenditure-tracker
+
+# Test and coverage artifacts
+*.test
+*.out
+coverage.*
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
