@@ -518,7 +518,6 @@ Run from the repository root:
 go get github.com/go-chi/chi/v5@v5.5.0
 go get github.com/google/uuid@v1.6.0
 go get github.com/oapi-codegen/runtime@v1.10.0
-go get modernc.org/sqlite@v1.64.0
 go get -tool github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0
 make generate
 go build ./...
@@ -2864,7 +2863,18 @@ Per the approved spec, the SQLite store has no automated tests in this iteration
 - Create: `internal/store/schema.sql`
 - Create: `internal/store/sqlite.go`
 
-- [ ] **Step 1: Write `internal/store/schema.sql`**
+- [ ] **Step 1: Add the SQLite driver dependency**
+
+Run from the repository root:
+
+```sh
+go get modernc.org/sqlite@v1.64.0
+```
+
+This adds `modernc.org/sqlite` to the root module and registers the SQLite
+database driver used by `sql.Open("sqlite", ...)`.
+
+- [ ] **Step 2: Write `internal/store/schema.sql`**
 
 ```sql
 CREATE TABLE IF NOT EXISTS categories (
@@ -2891,7 +2901,7 @@ CREATE INDEX IF NOT EXISTS expenses_spent_on_idx ON expenses (spent_on);
 CREATE INDEX IF NOT EXISTS expenses_category_id_idx ON expenses (category_id);
 ```
 
-- [ ] **Step 2: Write `internal/store/sqlite.go`**
+- [ ] **Step 3: Write `internal/store/sqlite.go`**
 
 ```go
 package store
@@ -3261,12 +3271,12 @@ func (s *SQLiteStore) DeleteExpense(ctx context.Context, id uuid.UUID) error {
 var _ Store = (*SQLiteStore)(nil)
 ```
 
-- [ ] **Step 3: Compile-check the new store**
+- [ ] **Step 4: Compile-check the new store**
 
 Run: `go build ./... && go vet ./...`
 Expected: success with no output.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 5: Commit**
 
 ```sh
 gofmt -w internal/store

@@ -27,6 +27,7 @@ fmt:
 
 vet:
 	go vet ./...
+	cd client && go vet ./...
 
 tidy:
 	go mod tidy
