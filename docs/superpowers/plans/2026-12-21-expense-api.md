@@ -430,6 +430,16 @@ go 1.27.5
 Generated Go client for the Expenditure Tracker API. Generated from
 `../api/openapi.yaml`; do not edit `client.gen.go` by hand.
 
+## Requirements
+
+Go 1.27.5 or newer.
+
+## Regenerating
+
+Edit `api/openapi.yaml`, then run `make generate` from the repository root to
+regenerate `client.gen.go`. This directory is a separate Go module, so root
+`go test ./...` does not cover it; use `make test` instead.
+
 ## Usage
 
 ```go
@@ -501,6 +511,7 @@ fmt:
 
 vet:
 	go vet ./...
+	cd client && go vet ./...
 
 tidy:
 	go mod tidy
@@ -520,6 +531,7 @@ go get github.com/google/uuid@v1.6.0
 go get github.com/oapi-codegen/runtime@v1.10.0
 go get -tool github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0
 make generate
+go mod tidy
 go build ./...
 go test ./...
 ```
@@ -527,7 +539,9 @@ go test ./...
 Expected: generated files `internal/api/gen/api.gen.go` and
 `client/client.gen.go` exist with "Code generated ... DO NOT EDIT" headers;
 `go build ./...` and `go test ./...` succeed (no tests yet). Note `go test ./...`
-does not include the nested `client` module; `make test` builds it.
+does not include the nested `client` module; `make test` builds it. Root
+`go mod tidy` keeps `google/uuid` as an indirect dependency until Task 2
+imports it.
 
 - [ ] **Step 6: Commit**
 
