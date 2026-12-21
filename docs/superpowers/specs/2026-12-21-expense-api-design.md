@@ -133,8 +133,8 @@ Problem response shape:
 }
 ```
 
-Problem types: `validation-error` (400), `not-found` (404), `conflict` (409),
-`internal` (500). Field errors appear for validation and conflict responses.
+Problem types: `validation-error` (400), `not-found` (404), `method-not-allowed` (405),
+`conflict` (409), `internal` (500). Field errors appear for validation and conflict responses.
 500 responses carry a generic detail; the real cause is logged with the request
 ID.
 
