@@ -35,6 +35,10 @@ func notFoundProblem(instance, detail string) problemResponse {
 	return newProblem(http.StatusNotFound, "not-found", "Not found", detail, instance, nil)
 }
 
+func methodNotAllowedProblem(instance string) problemResponse {
+	return newProblem(http.StatusMethodNotAllowed, "method-not-allowed", "Method not allowed", "method not allowed", instance, nil)
+}
+
 func conflictProblem(instance, detail string, fieldErrors []gen.FieldError) problemResponse {
 	return newProblem(http.StatusConflict, "conflict", "Conflict", detail, instance, fieldErrors)
 }
