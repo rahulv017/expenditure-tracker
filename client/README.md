@@ -3,6 +3,16 @@
 Generated Go client for the Expenditure Tracker API. Generated from
 `../api/openapi.yaml`; do not edit `client.gen.go` by hand.
 
+## Requirements
+
+Go 1.27.5 or newer.
+
+## Regenerating
+
+Edit `api/openapi.yaml`, then run `make generate` from the repository root to
+regenerate `client.gen.go`. This directory is a separate Go module, so root
+`go test ./...` does not cover it; use `make test` instead.
+
 ## Usage
 
 ```go
