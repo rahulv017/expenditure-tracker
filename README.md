@@ -5,6 +5,7 @@ Application to track monthly expenditure.
 ## Requirements
 
 - Go 1.27.5 or newer (see `go.mod`)
+- Docker with Docker Compose (for the container workflow)
 
 ## Getting started
 
@@ -18,6 +19,42 @@ Flags:
 - `--addr` — HTTP listen address (default `127.0.0.1:8080`)
 - `--db` — SQLite database file path (default `expenditure.db`)
 - `--version` — print the build version and exit
+
+## Run with Docker Compose
+
+Build the image and start the API in the background on
+http://localhost:8080:
+
+```sh
+make compose-up
+curl -fsS http://localhost:8080/healthz
+```
+
+`make compose-up` rebuilds the image, starts the `app` service, and waits until
+the container health check passes. The SQLite database lives in the Compose
+named volume mounted at `/data`, so it survives restarts and Compose shutdowns.
+
+Stop and remove the stack with:
+
+```sh
+make compose-down
+```
+
+This keeps the data volume. To also delete the stored database, remove the
+volume explicitly:
+
+```sh
+docker compose down -v
+```
+
+Override the host port or embedded build version when needed:
+
+```sh
+APP_PORT=9090 make compose-up
+make compose-up VERSION=0.1.0
+```
+
+Follow service logs with `docker compose logs -f app`.
 
 ## API
 
@@ -57,6 +94,8 @@ See `client/README.md` for usage and contract versioning.
 api/                     OpenAPI spec and oapi-codegen configs
 client/                  Generated standalone client module
 cmd/expenditure-tracker/ Server entrypoint
+Dockerfile               Server container image
+compose.yaml             Local Compose stack
 internal/api/            Generated strict server, handlers, router, validation
 internal/store/          Store interface, in-memory store, SQLite store
 docs/superpowers/        Design specs and implementation plans
@@ -73,4 +112,6 @@ make fmt        # format code
 make vet        # run go vet
 make tidy       # tidy both Go modules
 make clean      # remove build output
+make compose-up   # build image and start Compose stack (waits for healthy)
+make compose-down # stop and remove Compose containers, keep data volume
 ```
