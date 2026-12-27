@@ -2,8 +2,9 @@ BINARY  := expenditure-tracker
 CMD     := ./cmd/expenditure-tracker
 VERSION ?= dev
 LDFLAGS := -X main.version=$(VERSION)
+COMPOSE ?= docker compose
 
-.PHONY: all generate build run test fmt vet tidy clean
+.PHONY: all generate build run test fmt vet tidy clean compose-up compose-down
 
 all: generate build
 
@@ -35,3 +36,9 @@ tidy:
 
 clean:
 	rm -rf bin
+
+compose-up:
+	VERSION=$(VERSION) $(COMPOSE) up --build -d --wait
+
+compose-down:
+	$(COMPOSE) down --remove-orphans

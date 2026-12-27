@@ -1,0 +1,10 @@
+.git
+/bin/
+/dist/
+/docs/
+/client/
+/expenditure.db*
+/expenditure-tracker
+coverage.*
+*.test
+*.out
