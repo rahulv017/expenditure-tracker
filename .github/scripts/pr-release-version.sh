@@ -14,8 +14,9 @@ if [[ ! "$pr_number" =~ ^[1-9][0-9]*$ ]]; then
   fail "PR_NUMBER must be a positive pull request number."
 fi
 
-if [[ ! "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
-  fail "PR_HEAD_SHA must be a full lowercase 40-character Git commit SHA."
+sha_length="${#head_sha}"
+if [[ ! "$head_sha" =~ ^[0-9a-f]+$ ]] || [[ "$sha_length" -ne 40 && "$sha_length" -ne 64 ]]; then
+  fail "PR_HEAD_SHA must be a full lowercase 40-character (SHA-1) or 64-character (SHA-256) Git commit SHA."
 fi
 
 if ! jq -e 'type == "array" and all(type == "string")' >/dev/null 2>&1 <<<"$labels_json"; then
