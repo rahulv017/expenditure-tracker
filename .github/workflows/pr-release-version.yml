@@ -1,0 +1,125 @@
+name: PR Release Pre-Build
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+      - unlabeled
+      - edited
+      - ready_for_review
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-release-pre-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pre-build:
+    name: Pre-build release version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Refresh tags and fetch PR head
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --tags --force origin
+          git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+
+      - name: Validate release label and calculate version
+        id: version
+        env:
+          PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/pr-release-version.sh
+
+      - name: Create intermediate release tag
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RELEASE_LABEL: ${{ steps.version.outputs.release_label }}
+          NEXT_VERSION: ${{ steps.version.outputs.next_version }}
+          INTERMEDIATE_TAG: ${{ steps.version.outputs.intermediate_tag }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git cat-file -e "${PR_HEAD_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::PR head commit ${PR_HEAD_SHA} is not available in the checkout."
+            exit 1
+          fi
+
+          if git rev-parse -q --verify "refs/tags/${INTERMEDIATE_TAG}" >/dev/null; then
+            tagged_sha="$(git rev-list -n 1 "refs/tags/${INTERMEDIATE_TAG}")"
+            if [[ "$tagged_sha" != "$PR_HEAD_SHA" ]]; then
+              echo "::error::Tag ${INTERMEDIATE_TAG} already exists at ${tagged_sha}, not at PR head ${PR_HEAD_SHA}."
+              exit 1
+            fi
+            echo "Tag ${INTERMEDIATE_TAG} already exists at ${PR_HEAD_SHA}; nothing to push."
+          else
+            git tag -a "${INTERMEDIATE_TAG}" "${PR_HEAD_SHA}" \
+              -m "Intermediate release ${NEXT_VERSION} for PR #${PR_NUMBER} (${RELEASE_LABEL})"
+            git push origin "refs/tags/${INTERMEDIATE_TAG}"
+          fi
+
+      - name: Comment version bump on pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RELEASE_LABEL: ${{ steps.version.outputs.release_label }}
+          BASE_VERSION: ${{ steps.version.outputs.base_version }}
+          NEXT_VERSION: ${{ steps.version.outputs.next_version }}
+          INTERMEDIATE_TAG: ${{ steps.version.outputs.intermediate_tag }}
+          SHORT_SHA: ${{ steps.version.outputs.short_sha }}
+        run: |
+          set -euo pipefail
+
+          body_file="$(mktemp)"
+          trap 'rm -f "$body_file"' EXIT
+
+          cat > "$body_file" <<EOF
+          <!-- pr-release-version -->
+          ## Release version pre-build
+
+          **Version bump:** ${BASE_VERSION} → ${NEXT_VERSION} (${RELEASE_LABEL})
+
+          | Field | Value |
+          | --- | --- |
+          | Base version | ${BASE_VERSION} |
+          | Next release version | ${NEXT_VERSION} |
+          | Intermediate tag | ${INTERMEDIATE_TAG} |
+          | PR head commit | ${SHORT_SHA} |
+
+          The intermediate tag ${INTERMEDIATE_TAG} points to the PR head commit ${SHORT_SHA} and was created by github-actions[bot].
+          EOF
+
+          comment_id="$(
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- pr-release-version -->"))) | .id' \
+              | tail -n 1
+          )"
+
+          payload="$(jq -n --rawfile body "$body_file" '{body: $body}')"
+
+          if [[ -n "$comment_id" ]]; then
+            printf '%s' "$payload" | gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" --input -
+          else
+            printf '%s' "$payload" | gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --input -
+          fi

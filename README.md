@@ -115,3 +115,20 @@ make clean      # remove build output
 make compose-up   # build image and start Compose stack (waits for healthy)
 make compose-down # stop and remove Compose containers, keep data volume
 ```
+
+## Pull request release labels
+
+Every pull request must have exactly one of these labels (create them in the
+repository with these exact, case-sensitive names):
+
+| Label | Version bump |
+| --- | --- |
+| `Patch Release` | `vX.Y.Z` → `vX.Y.(Z+1)` |
+| `Minor Release` | `vX.Y.Z` → `vX.(Y+1).0` |
+| `Major Release` | `vX.Y.Z` → `v(X+1).0.0` |
+
+The `PR Release Pre-Build` workflow bumps the latest stable
+`vMAJOR.MINOR.PATCH` tag (or `v0.0.0` when no stable tag exists), comments the
+version bump on the pull request, and creates an intermediate pre-release tag
+`vX.Y.Z-pr.<PR>+<short-sha>` on the PR head commit as `github-actions[bot]`.
+A pull request without one of these labels fails the pre-build check.
