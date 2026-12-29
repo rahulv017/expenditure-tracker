@@ -132,3 +132,8 @@ The `PR Release Pre-Build` workflow bumps the latest stable
 version bump on the pull request, and creates an intermediate pre-release tag
 `vX.Y.Z-pr.<PR>+<short-sha>` on the PR head commit as `github-actions[bot]`.
 A pull request without one of these labels fails the pre-build check.
+
+When a pull request is merged into `main`, the `Tag Release on Merge` workflow
+creates the final release tag `vX.Y.Z` on the merge commit using the same
+label-based bump. It defaults to `v0.0.0` when no stable tag exists and skips
+creation if the tag already points at the merge commit.
