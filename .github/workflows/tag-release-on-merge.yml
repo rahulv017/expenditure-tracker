@@ -1,0 +1,80 @@
+name: Tag Release on Merge
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-tag-on-main
+  cancel-in-progress: false
+
+jobs:
+  tag-on-merge:
+    name: Tag release on merge
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Refresh tags
+        run: git fetch --tags --force origin
+
+      - name: Resolve merge commit
+        id: target
+        env:
+          MERGE_COMMIT_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+
+          sha="${MERGE_COMMIT_SHA:-}"
+          if [[ -z "$sha" ]] || ! git cat-file -e "${sha}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$sha" HEAD; then
+            sha="$(git rev-parse HEAD)"
+            echo "::notice::PR merge commit is unavailable on main; tagging main HEAD ${sha}."
+          fi
+
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Validate release label and calculate version
+        id: version
+        env:
+          PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ steps.target.outputs.sha }}
+        run: bash .github/scripts/pr-release-version.sh
+
+      - name: Create release tag
+        env:
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RELEASE_LABEL: ${{ steps.version.outputs.release_label }}
+          RELEASE_TAG: ${{ steps.version.outputs.next_version }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git rev-parse -q --verify "refs/tags/${RELEASE_TAG}" >/dev/null; then
+            tagged_sha="$(git rev-list -n 1 "refs/tags/${RELEASE_TAG}")"
+            if [[ "$tagged_sha" != "$TARGET_SHA" ]]; then
+              echo "::error::Release tag ${RELEASE_TAG} already exists at ${tagged_sha}, not at ${TARGET_SHA}."
+              exit 1
+            fi
+            echo "Release tag ${RELEASE_TAG} already exists at ${TARGET_SHA}; nothing to push."
+          else
+            git tag -a "${RELEASE_TAG}" "${TARGET_SHA}" \
+              -m "Release ${RELEASE_TAG} from PR #${PR_NUMBER} (${RELEASE_LABEL})"
+            git push origin "refs/tags/${RELEASE_TAG}"
+          fi
