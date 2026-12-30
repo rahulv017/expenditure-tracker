@@ -91,14 +91,17 @@ See `client/README.md` for usage and contract versioning.
 ## Project layout
 
 ```text
+.agents/skills/          Repository agent skills (system-architecture)
+AGENTS.md                Repository change instructions and validation
 api/                     OpenAPI spec and oapi-codegen configs
 client/                  Generated standalone client module
 cmd/expenditure-tracker/ Server entrypoint
 Dockerfile               Server container image
 compose.yaml             Local Compose stack
+docs/architecture.md     System architecture diagram and boundaries
+docs/superpowers/        Design specs and implementation plans
 internal/api/            Generated strict server, handlers, router, validation
 internal/store/          Store interface, in-memory store, SQLite store
-docs/superpowers/        Design specs and implementation plans
 ```
 
 ## Development tasks
