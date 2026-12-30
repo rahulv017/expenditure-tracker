@@ -51,3 +51,11 @@ Run the checks relevant to the change before finishing:
 
 Also update `README.md` for user-facing behavior and add or adjust tests for any
 behavior change.
+
+## Pull request descriptions
+
+When asked to generate the whole summary for a branch, read
+`.github/PULL_REQUEST_TEMPLATE.md` and return the complete filled template in
+Markdown, preserving all sections and their order, including a PR title. Base
+the content on the actual branch diff and commits, mark checklist items only
+when verified, and use `N/A` where a section does not apply.
