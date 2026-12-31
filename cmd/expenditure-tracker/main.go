@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/rahulv017/expenditure-tracker/internal/api"
+	"github.com/rahulv017/expenditure-tracker/internal/config"
 	"github.com/rahulv017/expenditure-tracker/internal/store"
 )
 
@@ -27,7 +28,6 @@ func run(args []string) int {
 	flags := flag.NewFlagSet("expenditure-tracker", flag.ContinueOnError)
 	showVersion := flags.Bool("version", false, "print version and exit")
 	addr := flags.String("addr", "127.0.0.1:8080", "HTTP listen address")
-	dbPath := flags.String("db", "expenditure.db", "path to SQLite database file")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
@@ -37,9 +37,14 @@ func run(args []string) int {
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	database, err := store.OpenSQLite(*dbPath)
+	cfg, err := config.LoadPostgres()
 	if err != nil {
-		logger.Error("open database", "error", err, "path", *dbPath)
+		logger.Error("load config", "error", err)
+		return 1
+	}
+	database, err := store.OpenPostgres(cfg)
+	if err != nil {
+		logger.Error("open database", "error", err)
 		return 1
 	}
 	defer func() {
@@ -62,7 +67,7 @@ func run(args []string) int {
 
 	serveError := make(chan error, 1)
 	go func() {
-		logger.Info("listening", "addr", *addr, "db", *dbPath)
+		logger.Info("listening", "addr", *addr, "postgres_host", cfg.Host, "postgres_db", cfg.Database)
 		serveError <- server.ListenAndServe()
 	}()
 

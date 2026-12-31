@@ -8,7 +8,7 @@
 
 **Tech Stack:** Go 1.27.5, `database/sql`, `pgx/v5/stdlib`, `goose/v3`, Docker Compose, PostgreSQL 17.
 
-> Commit steps below assume explicit approval to commit. Do not commit or push without approval.
+> **STOP — DO NOT COMMIT:** Every agent/sub-agent executing this plan MUST NOT run `git add`, `git commit`, `git push`, or any other Git write command. Leave all modified and created files uncommitted in the working tree for the orchestrator to review and commit. Each task ends with a verification step instead of a commit step.
 
 ---
 
@@ -74,12 +74,9 @@ func ApplyPostgresMigrations(db *sql.DB) error {
 Run: `go test ./internal/store/...`
 Expected: `ok` for `internal/store` (existing error-mapping tests pass).
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 3: Do not commit**
 
-```bash
-git add internal/store/postgres.go
-git commit -m "refactor: separate postgres migrations from store open"
-```
+**Do NOT run any Git commit/add/push command.** Leave `internal/store/postgres.go` modified in the working tree for the orchestrator to review and commit.
 
 ---
 
@@ -180,12 +177,9 @@ func run(args []string) int {
 Run: `go test ./cmd/migrate-postgres`
 Expected: PASS (`ok`).
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Do not commit**
 
-```bash
-git add cmd/migrate-postgres
-git commit -m "feat: add postgres schema migration command"
-```
+**Do NOT run any Git commit/add/push command.** Leave `cmd/migrate-postgres/` uncommitted in the working tree for the orchestrator to review and commit.
 
 ---
 
@@ -247,12 +241,9 @@ docker run --rm --entrypoint sh expenditure-tracker:test -c \
 Expected: build succeeds; the container prints three `/usr/local/bin/...`
 paths and exits 0.
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 3: Do not commit**
 
-```bash
-git add Dockerfile
-git commit -m "build: include migration binaries in the container image"
-```
+**Do NOT run any Git commit/add/push command.** Leave `Dockerfile` modified in the working tree for the orchestrator to review and commit.
 
 ---
 
@@ -469,14 +460,11 @@ recipe to `VERSION=$(VERSION) $(COMPOSE) up --build -d --wait postgres migrate a
 only if the error is caused by service selection; if `--wait` still rejects an
 exited-0 dependency, replace `--wait` with `up --build -d`, then
 `docker compose wait migrate`, then `docker compose up -d --wait app`. Record
-the final working command in the commit message.
+the final working command in the task summary for the orchestrator.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Do not commit**
 
-```bash
-git add compose.yaml Makefile
-git commit -m "feat: run migrations as one-shot compose services"
-```
+**Do NOT run any Git commit/add/push command.** Leave `compose.yaml` and `Makefile` modified in the working tree for the orchestrator to review and commit.
 
 ---
 
@@ -694,9 +682,6 @@ docker compose --profile sqlite-migrate config -q
 
 Expected: all commands exit 0.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Do not commit**
 
-```bash
-git add README.md docs/architecture.md
-git commit -m "docs: document one-shot compose migration services"
-```
+**Do NOT run any Git commit/add/push command.** Leave `README.md` and `docs/architecture.md` modified in the working tree for the orchestrator to review and commit.

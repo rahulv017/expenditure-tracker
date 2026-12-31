@@ -1,16 +1,94 @@
+x-app-build: &app-build
+  context: .
+  args:
+    VERSION: ${VERSION:-dev}
+
+x-app-image: &app-image "expenditure-tracker:local"
+
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-expenditure}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expenditure}
+      POSTGRES_DB: ${POSTGRES_DB:-expenditure_tracker}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    build: *app-build
+    image: *app-image
+    entrypoint: ["migrate-postgres"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-expenditure}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expenditure}
+      POSTGRES_DB: ${POSTGRES_DB:-expenditure_tracker}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-disable}
+    restart: "no"
+
   app:
-    build:
-      context: .
-      args:
-        VERSION: ${VERSION:-dev}
-    image: expenditure-tracker:local
+    build: *app-build
+    image: *app-image
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-expenditure}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expenditure}
+      POSTGRES_DB: ${POSTGRES_DB:-expenditure_tracker}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-disable}
     ports:
       - "${APP_PORT:-8080}:8080"
-    volumes:
-      - expenditure-data:/data
     restart: unless-stopped
     stop_grace_period: 15s
 
+  migrate-sqlite:
+    profiles: ["sqlite-migrate"]
+    build: *app-build
+    image: *app-image
+    entrypoint: ["migrate-sqlite-to-postgres"]
+    command: ["--sqlite-db", "/source/${SQLITE_DB_HOST_FILE:-expenditure.db}"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-expenditure}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expenditure}
+      POSTGRES_DB: ${POSTGRES_DB:-expenditure_tracker}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-disable}
+    volumes:
+      - type: bind
+        source: "${SQLITE_DB_HOST_DIR:-.}"
+        target: /source
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: "no"
+
 volumes:
-  expenditure-data:
+  postgres-data:

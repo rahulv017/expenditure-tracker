@@ -1,0 +1,5 @@
+services:
+  app:
+    depends_on:
+      migrate-sqlite:
+        condition: service_completed_successfully
